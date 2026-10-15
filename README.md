@@ -66,7 +66,7 @@
 
 ```bash
 # 克隆到 agent CLI 的 skills 目录（以 Claude Code 为例）
-git clone https://github.com/2021291696/logic-review.git ~/.claude/skills/logic-review
+git clone https://github.com/solplum/logic-review.git ~/.claude/skills/logic-review
 ```
 
 然后在对话里直接开口：
@@ -166,7 +166,7 @@ Note the last line — the report always leaves the decision with you.
 
 ```bash
 # Clone into your agent CLI's skills directory (Claude Code shown)
-git clone https://github.com/2021291696/logic-review.git ~/.claude/skills/logic-review
+git clone https://github.com/solplum/logic-review.git ~/.claude/skills/logic-review
 ```
 
 Then just talk to your agent:
@@ -213,4 +213,4 @@ A casual question gets a casual answer: "looks fine." The difference is that thr
 
 ## License
 
-[MIT](LICENSE) © 2021291696
+[MIT](LICENSE) © sol (solplum)

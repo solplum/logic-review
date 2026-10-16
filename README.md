@@ -1,7 +1,8 @@
-# Logic Review · 逻辑审查
+# Logic Review · 逻辑审查 (`lzl-logic-review`)
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 ![Checklist](https://img.shields.io/badge/checklist-11%2B7_dimensions-blue)
+![Dual-view](https://img.shields.io/badge/view-dual--layer_human--first-brightgreen)
 ![Self-contained](https://img.shields.io/badge/dependencies-none-brightgreen)
 ![Agent CLIs](https://img.shields.io/badge/works_with-Claude_Code%20%7C%20Codex%20%7C%20Kimi-orange)
 ![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
@@ -16,7 +17,7 @@
 > 装修队说干完了，你会找个验收员再入住——
 > 这个 skill 就是给 AI 配的验收员：不轻信、按清单查、每个问题都拿证据说话。
 
-一句话：给所有用 AI 干活的人（**不要求你会写代码**）一个"审查按钮"——AI 交活之前，先按 18 张检查单过一遍；有问题的地方指到具体文件哪一行、说清楚会出什么事；没有证据的问题，不许写进报告。
+一句话：给所有用 AI 干活的人（**不要求你会写代码**）一个"审查按钮"——AI 交活之前，先按 18 张检查单过一遍；**采用人话双层视图**（第一层业务决策人话版，第二层技术排查实现版），全量扫描按影响域场景聚类，说清楚普通人会遭遇什么事；没有证据或推不出业务后果的，不许写进报告。
 
 ### 它解决什么问题
 
@@ -26,47 +27,71 @@
 |------|---------|----------------|
 | **说做完就做完了** | AI 自信满满宣布完成，其实测试没跑、页面根本打不开 | 提交前强制核验证据：没有本轮跑出来的命令输出，"完成"两个字不成立 |
 | **问题藏在细节里** | 密钥写死在代码里、数据量一大接口就卡死、你没要的功能被偷偷做了一堆 | 代码 11 维 + 内容 7 维逐项过单：边界条件、安全红线、性能、需求对齐全在单子上 |
-| **报告看不懂、不敢信** | "建议加强错误处理"——哪儿？多严重？不改会怎样？不知道 | 每条问题带 `文件:行号` + 后果链：谁会踩到、怎么坏、修好之后变成什么样 |
+| **报告看不懂、全是技术黑话** | 满屏 `path:line`、N+1 查询、TLS 终结、状态机未收敛，非技术人员完全抓瞎 | **双层视图 + 人话翻译**：第一层讲清业务体感（卡死几秒、手机号泄露、金额算错），第二层给开发看技术改法 |
 
 ### 它是怎么做到的
 
 | | 机制 | 一句话 |
 |---|------|--------|
-| 📋 | **18 维双清单** | 代码 11 维（功能正确性/安全/性能/需求对齐/测试覆盖/结构与冗余……）+ 内容 7 维（设计合理性/可运行性/一致性/残留物……），按场景自动裁剪，不拿大炮打蚊子 |
-| 🔍 | **证据纪律** | 每条问题必须带 `文件:行号` 和后果链；说不出具体坏结果的，不许进报告——专治 AI 审查的"看起来没问题"和"感觉挺严重" |
-| 🚦 | **分级 + 只审不修** | 🔴 阻断 / 🟡 警告 / ⚪ 待核实，级别跟着已指证的后果走；默认一个字都不改，输入 `--fix` 才授权修复，且有 3 轮硬上限防止死循环 |
+| 📢 | **双层视图（人话优先）** | 第一层是所有人都能看懂的业务影响与决策摘要（杜绝纯代码黑话），第二层是给开发者的技术排查与修复方案 |
+| 🗂️ | **全量扫描场景聚类** | 全量扫描告别扁平列表轰炸，自动聚类为三大影响域：🔴 核心体验与安全阻断、🟡 潜在隐患与规模风险、⚪ 技术债务 |
+| 📋 | **18 维双清单** | 代码 11 维（功能正确性/安全/性能/需求对齐/测试覆盖/结构与冗余……）+ 内容 7 维（设计合理性/可运行性/一致性/残留物……），按场景自动裁剪 |
+| 🔍 | **两态证据纪律** | 每条问题必须带具体位置与人话后果链（谁会踩到、怎么坏、修好变成什么）；推不出真实坏结果的，不许进报告 |
+| 🚦 | **分级 + 只审不修** | 🔴 阻断 / 🟡 警告 / ⚪ 待核实；默认只出报告不改代码，输入 `--fix` 才授权白名单安全修复并跑测试验证 |
 | 🧩 | **自包含** | 区间审查两轴、技术选型联网核验、安全深扫、验证纪律全部内置——克隆即用，不依赖任何其他 skill |
 
 ### 真实报告长什么样
 
-以下为浓缩样例，格式与真实输出一致：
+以下为浓缩样例，采用全新**双层视图**呈现：
 
 ```markdown
-## ⚠️ 逻辑审查不通过 — 1 blocking / 1 warning
+## ⚠️ 逻辑审查报告 — 存在核心体验卡顿与隐私泄露风险，建议先修再发
 
 审查范围：工作区 3 文件 +120/−45 ｜ 模式：code ｜ 修复轮 0/3
 
-| ID | 级别 | 维度 | 位置 | 一句话后果 |
-|----|------|------|------|-----------|
-| B1 | 🔴 | 性能 | `src/list.ts:42` | 列表过千后接口 3s+ 超时，前端白屏 |
-| W1 | 🟡 | 残留物 | `src/x.ts:12` | 日志噪音，可能带出敏感字段 |
+---
 
-### B1 · 性能 · `src/list.ts:42`
-用户列表接口逐用户查询，50 个用户就是 51 次往返；当前数据量小只有 80ms，
-列表涨到千级会拖到 3 秒以上，前端表格超时白屏——上线时不炸，数据涨了才炸。
-改成一次 `IN` 批量查询后，任何规模稳定两次往返，延迟不再随数据量增长。
+### 📢 第一层：业务与决策摘要（所有人可读）
 
-下一步（回复其一）：`修`＝清白名单项并跑测试 ｜ `修 B1`＝指定项处理
-｜ `详谈 B1`＝展开后果分析 ｜ `过`＝放行
+- **当前定调**：发现 1 个严重性能卡顿问题（列表白屏）+ 1 个隐私泄露风险
+- **决策建议**：建议先修复卡顿与隐私项（可自动或快速修复），无阻断后再合并
+
+#### 影响汇总（按影响域分类）
+| 影响域 | 严重度 | 涉及场景/功能 | 普通人/业务能感受到的影响（人话） |
+|--------|--------|--------------|----------------------------------|
+| 🔴 核心体验 | Blocking | 用户列表查询 | 列表数据过千后，前端页面卡顿 3 秒以上甚至白屏超时 |
+| 🔴 安全隐私 | Blocking | 日志输出 | 用户的手机号等隐私信息会被明文打印到公开日志中 |
+
+---
+
+### 🛠️ 第二层：技术排查与修复方案（供技术人员/自动修复执行）
+
+#### 🔴 B1 · 性能卡顿 · `src/list.ts:42`
+- **代码现象**：循环内执行 `db.query`，50 个用户产生 51 次数据库网络往返。
+- **业务体感**：当前本地数据少（80ms），生产环境列表过千时拖慢到 3 秒以上，前端直接白屏超时。
+- **技术解法**：改为单次 `IN` 批量查询。
+- **守住不变量**：保持出参结构 `UserInfo[]` 完全不变，无额外字段缺失。
+- **可验证终态**：任意数据量稳定在两次往返以内。
+
+#### 🔴 B2 · 隐私泄露 · `src/x.ts:12`
+- **代码现象**：`console.log` 直接输出完整 `user` 对象。
+- **业务体感**：测试/生产日志中暴露用户手机号明文。
+- **技术解法**：清理调试输出，仅保留必要脱敏字段或 traceId。
+
+---
+处理选项（回复编号或命令）：
+1. 🛠️ **一键自动修复**：清理隐私日志与小缺陷，并自动跑测试验证（回复 `1` 或 `修`）
+2. 🔍 **详查某项**：展开具体技术改动方案（回复 `2 B1` 或 `详谈 B1`）
+3. 🚀 **暂缓放行**：确认已知风险，跳过本次审查（回复 `3` 或 `过`）
 ```
 
-注意最后那行——报告永远把选择权留给你：修哪些、详谈哪个、还是放行。
+注意：非技术决策者看第一层即可拍板；负责修复的开发人员看第二层即拿即改。
 
 ### 30 秒上手
 
 ```bash
-# 克隆到 agent CLI 的 skills 目录（以 Claude Code 为例）
-git clone https://github.com/solplum/logic-review.git ~/.claude/skills/logic-review
+# 克隆到 agent CLI 的 skills 目录（以 Claude Code / Codex 为例）
+git clone https://github.com/solplum/logic-review.git ~/.claude/skills/lzl-logic-review
 ```
 
 然后在对话里直接开口：
@@ -125,48 +150,71 @@ One line: a "review button" for everyone who gets work done with AI (**no coding
 |--------------|--------------------|------------------------------|
 | **"Done" means nothing** | AI confidently declares completion — but tests never ran, the page doesn't even open | Mandatory evidence gate before commit: without fresh command output from this round, "done" doesn't count |
 | **Trouble hides in details** | Hardcoded API keys, an API that times out once data grows, features you never asked for | Code 11 dimensions + content 7 dimensions, item by item: edge cases, security red lines, performance, requirement alignment |
-| **Reports you can't trust** | "Consider improving error handling" — where? how bad? what happens if ignored? | Every finding carries `file:line` + a consequence chain: who hits it, how it breaks, what it becomes after the fix |
+| **Reports you can't understand** | Jargon overload (`path:line`, N+1 queries, TLS termination, un-converged state machines) leaves non-technical users lost | **Dual-layer view + plain translation**: Layer 1 explains real business/user impacts (freeze for 3s, privacy leak, calc errors); Layer 2 gives developers exact fixes |
 
 ### How it works
 
 | | Mechanism | In one line |
 |---|-----------|-------------|
-| 📋 | **Dual checklists, 18 dimensions** | Code: 11 dimensions (correctness / security / performance / requirement alignment / test coverage / structure & redundancy…). Content: 7 dimensions (design soundness / runnability / consistency / leftovers…). Auto-trimmed to the occasion — no cannon for mosquitoes |
-| 🔍 | **Evidence discipline** | Every finding must carry `file:line` and a consequence chain; if you can't name the concrete failure, it doesn't enter the report — the antidote to "looks fine" and "feels serious" |
-| 🚦 | **Severity + review-first** | 🔴 blocker / 🟡 warning / ⚪ needs-verification, severity follows demonstrated consequences; by default it changes nothing — `--fix` authorizes repair, with a hard 3-round cap against infinite loops |
+| 📢 | **Dual-layer view (human-first)** | Layer 1 gives non-technical leaders a plain-language verdict and impact summary; Layer 2 provides developers deep technical fixes |
+| 🗂️ | **Impact-domain clustering** | Replaces flat list explosions with 3 clusters: 🔴 Core user experience & security blockers, 🟡 Latent risks & scale traps, ⚪ Tech debt |
+| 📋 | **Dual checklists, 18 dimensions** | Code: 11 dimensions (correctness / security / performance / requirement alignment / test coverage / structure & redundancy…). Content: 7 dimensions (design soundness / runnability / consistency / leftovers…). Auto-trimmed to the occasion |
+| 🔍 | **Two-state evidence discipline** | Every finding must carry concrete location and plain-language consequence; if you can't name the real-world impact, it doesn't enter the report |
+| 🚦 | **Severity + review-first** | 🔴 blocker / 🟡 warning / ⚪ needs-verification; by default changes nothing — `--fix` authorizes whitelist auto-repair verified by tests |
 | 🧩 | **Self-contained** | Two-axis diff-range review, web-validated tech choices, deep security sweep, verification discipline — all built in. Clone and use; no other skills required |
 
 ### What a real report looks like
 
-Condensed sample, same format as real output:
+Condensed sample, rendered in the new **Dual-Layer View**:
 
 ```markdown
-## ⚠️ Logic review failed — 1 blocking / 1 warning
+## ⚠️ Logic review report — Core UX freeze & privacy risks detected, fix recommended before release
 
 Scope: working tree, 3 files +120/−45 ｜ Mode: code ｜ Fix round 0/3
 
-| ID | Severity | Dimension | Location | Consequence in one line |
-|----|----------|-----------|----------|------------------------|
-| B1 | 🔴 | Performance | `src/list.ts:42` | Past 1k rows the API takes 3s+, frontend shows a white screen |
-| W1 | 🟡 | Leftovers | `src/x.ts:12` | Log noise; may leak sensitive fields |
+---
 
-### B1 · Performance · `src/list.ts:42`
-The user-list endpoint queries per user — 50 users means 51 round trips. At today's
-volume that's 80ms; at a thousand users it drags past 3 seconds and the frontend table
-times out to a white screen. It won't break on launch day — it breaks when data grows.
-Switch to one batched `IN` query and it stays at two round trips at any scale.
+### 📢 Layer 1: Business & Decision Summary (readable by anyone)
 
-Next (reply with one): `fix` = auto-fix whitelist + run tests ｜ `fix B1` = handle one item
-｜ `discuss B1` = expand the analysis ｜ `pass` = approve
+- **Verdict**: 1 severe performance freeze (white screen) + 1 privacy leak detected.
+- **Recommendation**: Fix severe UX and privacy issues first (auto/quick fix available) before merge.
+
+#### Impact Summary (grouped by domain)
+| Domain | Severity | Scene / Feature | Real-world impact in plain language |
+|--------|----------|-----------------|--------------------------------------|
+| 🔴 Core UX | Blocking | User list query | Once rows exceed 1k, the UI freezes for 3s+ or times out to a white screen |
+| 🔴 Security/Privacy | Blocking | Logging output | User phone numbers and personal data are logged in plaintext |
+
+---
+
+### 🛠️ Layer 2: Technical Deep-Dive & Remediation (for developers / auto-fix)
+
+#### 🔴 B1 · Performance Freeze · `src/list.ts:42`
+- **Code Phenomenon**: `db.query` inside a loop; 50 users generate 51 round trips.
+- **User Sensation**: Currently fast on small test sets (80ms), but past 1,000 rows in production it takes 3s+ causing frontend white screens.
+- **Technical Fix**: Batch into a single `IN` query.
+- **Invariant**: Retain `UserInfo[]` return structure identically without dropping fields.
+- **Verifiable End State**: Stable at ≤2 round trips at any dataset scale.
+
+#### 🔴 B2 · Privacy Leak · `src/x.ts:12`
+- **Code Phenomenon**: `console.log` dumps complete `user` object.
+- **User Sensation**: Plaintext user phone numbers exposed in production logs.
+- **Technical Fix**: Remove debug log, retain only sanitized IDs/traceId.
+
+---
+Options (reply with number or command):
+1. 🛠️ **Auto-fix safe items**: Clean up privacy logs and minor issues with test verification (reply `1` or `fix`)
+2. 🔍 **Details on an item**: Expand technical implementation details (reply `2 B1` or `discuss B1`)
+3. 🚀 **Defer & proceed**: Acknowledge known debt and approve (reply `3` or `pass`)
 ```
 
-Note the last line — the report always leaves the decision with you.
+Note: Leaders can make decisions from Layer 1; developers can pick up and fix code directly from Layer 2.
 
 ### 30-second setup
 
 ```bash
-# Clone into your agent CLI's skills directory (Claude Code shown)
-git clone https://github.com/solplum/logic-review.git ~/.claude/skills/logic-review
+# Clone into your agent CLI's skills directory (Claude Code / Codex shown)
+git clone https://github.com/solplum/logic-review.git ~/.claude/skills/lzl-logic-review
 ```
 
 Then just talk to your agent:

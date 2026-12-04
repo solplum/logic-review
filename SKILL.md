@@ -1,6 +1,6 @@
 ---
 name: lzl-logic-review
-description: 统一逻辑审查入口——双层视图（人话决策层 + 技术下沉层），全量扫描按业务影响域聚类。自动检测上下文，调度代码审查（11 维清单 + 区间两轴）和内容审查（7 维清单），结构与冗余在列。默认只审不修、报告先行；自动修复需 --fix 显式授权。触发词："lzl-logic-review"、"logic-review"、"/lzl-logic-review"、"/logic-review"、"逻辑审查"、"审查一下"、"全部审查"、"审查代码"、"审查设计"。
+description: 统一逻辑审查入口（双层视图 + 影响域聚类，含代码 11 维与内容 7 维审查），默认只审不修、报告先行，自动修复需 --fix 授权。触发：lzl-logic-review、/logic-review、逻辑审查、审查一下、审查代码/设计。
 ---
 
 # 逻辑审查 / Logic Review (`lzl-logic-review`)
